@@ -88,3 +88,9 @@ The lamp always starts in Triforce gold at full brightness after a power cut.
 
 - **Built-in LED**: on if a paired lamp loses its Thread connection; off when the lamp is used without Matter.
 - **Identify** from your Matter app: the triangle (or the whole lamp) blinks white.
+
+## License
+
+Created by Julián Caro Linares. The code and the booklet are licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International); see [LICENSE](LICENSE).
+
+This is an unofficial, fan-made project inspired by The Legend of Zelda. It is not made, sponsored or approved by Nintendo, and the license does not cover Nintendo's names and trademarks.

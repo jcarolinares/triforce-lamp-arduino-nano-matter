@@ -15,7 +15,7 @@ OUT = HERE / "Triforce_Lamp_Instruction_Booklet.pdf"
 CODE = "34970112332"                      # manual pairing code printed by the lamp
 QR = "MT:6FCJ142C00KA0648G00"             # same code, as a Matter QR code
 
-CREDIT = "Julián Caro Linares, CC-BY-NC-SA"
+CREDIT = "Julián Caro Linares, CC-BY-NC-SA 4.0"
 
 CSS = """
 @page { size: 380pt 290pt; margin: 0 }
