@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds Triforce_Lamp_Instruction_Booklet.pdf (needs Google Chrome and qrencode)."""
+"""Builds the booklet: one PDF to read and one to print on A4 (needs Google Chrome and qrencode)."""
 import pathlib
 import re
 import subprocess
@@ -12,6 +12,7 @@ from art import FRAMES, GOLD, solid, tile
 
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE / "Triforce_Lamp_Instruction_Booklet.pdf"
+OUT_A4 = HERE / "Triforce_Lamp_Booklet_A4_Print.pdf"
 CODE = "34970112332"                      # manual pairing code printed by the lamp
 QR = "MT:6FCJ142C00KA0648G00"             # same code, as a Matter QR code
 
@@ -129,7 +130,7 @@ page(3, at(0, 0, 380, art.landscape_page(False))
           "Lamp, three golden triangles possessing mystical light.<br>"
           "&emsp;The first triangle held Power. The second held Wisdom. The third held Courage. Apart, each one was only a small "
           "glow in the dark. But a brave Maker joined them with a single thread, gave them one tiny brain and "
-          "one button, and whispered the old words: <i>“It is dangerous to be in the dark, please take this.”</i>", "", story + ";" + veil))
+          "one button, and whispered the old words: <i>“It is dangerous to be in the dark, please take this.”</i>", "", story + ";" + veil), bg="#27433A")
 page(4, at(0, 0, 380, art.landscape_page(True))
      + at(12, 34, 0, "an age of Gloom.", "", big)
      + at(24, 142, 332, "The triangles woke. Gold light poured over the shelves and the shadows fled under the sofa. "
@@ -137,7 +138,7 @@ page(4, at(0, 0, 380, art.landscape_page(True))
           "sparkles and sunrise, and the green glow of a forest where everyone gets lost.<br>"
           "&emsp;Now the lamp is yours. Can you master its single button? Can you find all eleven lights, "
           "and link the lamp to the kingdom of your Smart Home?<br>&emsp;Only your thumb can answer that question. "
-          "Good luck. Use the Triforce wisely.", "", story + ";" + veil))
+          "Good luck. Use the Triforce wisely.", "", story + ";" + veil), bg="#27433A")
 
 # ---- 5-6: meet the lamp ---------------------------------------------------
 page(5, band("Meet the Lamp")
@@ -293,7 +294,7 @@ page(17, at(21, 18, 0, "What you find in your app", "blue")
      + at(21, 190, 338, "Only one animation runs at a time, so starting one switches off the others. If the lamp was off, it switches on too. "
           "Because they are ordinary switches, you can use them in scenes and timers: Sunrise in the morning, Fire in the evening.", "j", "font-size:7.2pt;line-height:10.2pt")
      + at(21, 235, 338, "Pick any colour you like, except blue: it can’t shine through the yellow shell.", "note lil", "padding:4pt 8pt"),
-     "Picked a colour with the button? All three triangles change together, even ones you had coloured in the app.")
+     "A colour picked with the button changes all three triangles, even ones coloured in the app.")
 red = lambda n: [[seen] * 8 for seen in ((255, 40, 30) if t in order[:n] else (26, 18, 18) for t in range(3))]
 order = (0, 2, 1)
 page(18, at(21, 18, 0, "Saying goodbye to your smart home", "blue")
@@ -357,10 +358,109 @@ page(0, at(0, 58, 380, "The button at a glance", "", "text-align:center;font:ita
      + at(0, 226, 380, f"<b>Made by {CREDIT}</b><br>Triforce Lamp, Arduino Nano Matter edition<br>An unofficial fan-made project. Not affiliated with Nintendo.", "", "text-align:center;font:6.6pt/9pt 'Nimbus Sans';letter-spacing:.02em"),
      bg="#B99B75")
 
-html = f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Triforce Lamp Instruction Booklet</title><style>{CSS}</style></head><body>{"".join(pages)}</body></html>'
-with tempfile.TemporaryDirectory() as tmp:
-    src = pathlib.Path(tmp) / "booklet.html"
-    src.write_text(html, encoding="utf-8")
-    subprocess.run(["google-chrome", "--headless=new", "--disable-gpu", f"--user-data-dir={tmp}/profile", "--no-pdf-header-footer",
-                    f"--print-to-pdf={OUT}", src.as_uri()], check=True, capture_output=True, timeout=100)
-print(OUT, len(pages), "pages")
+
+
+def print_pdf(body, out, css=""):
+    html = f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Triforce Lamp Instruction Booklet</title><style>{CSS}{css}</style></head><body>{body}</body></html>'
+    with tempfile.TemporaryDirectory() as tmp:
+        src = pathlib.Path(tmp) / "booklet.html"
+        src.write_text(html, encoding="utf-8")
+        subprocess.run(["google-chrome", "--headless=new", "--disable-gpu", f"--user-data-dir={tmp}/profile", "--no-pdf-header-footer",
+                        f"--print-to-pdf={out}", src.as_uri()], check=True, capture_output=True, timeout=100)
+
+
+# ---- A4 version to print, cut, fold and staple ----------------------------
+# One double page (at original size) per side of a landscape A4 sheet.
+W, H = 380, 290                                   # one booklet page, pt
+A4W, A4H = 297 * 72 / 25.4, 210 * 72 / 25.4
+X0, Y0 = 40.75, 152.25                            # double page centred on the sheet; fold on a whole pixel, so no gap
+BLEED = 3 * 72 / 25.4                             # colour printed past the cut, so no white edge shows
+PRINT_CSS = f"""
+@page {{ size: 297mm 210mm; margin: 0 }}
+.sheet {{ position: relative; width: {A4W:.3f}pt; height: {A4H - .5:.3f}pt; overflow: hidden; contain: strict; break-after: page }}
+.sheet:last-child {{ break-after: auto }}
+.sheet .page {{ position: absolute; break-after: auto; page-break-after: auto }}
+.half {{ position: absolute; overflow: hidden; contain: strict }}      /* strict: or Chrome shrinks the sheet to fit the hidden parts */
+.waste {{ position: absolute; font: 8pt/11.5pt 'Noto Sans'; color: #555; text-align: center; left: 60pt; right: 60pt }}
+"""
+
+
+def put(n, right):
+    """Booklet page n (1 = cover) on the left or right half, plus mirrored copies outside the cut that make the bleed."""
+    x, b = X0 + (W if right else 0), BLEED
+    plain = re.sub(r'<div class="a num".*?</div>', "", pages[n - 1])
+    plain = re.sub(r'(<div class="a strip"[^>]*>).*?</div>', r"\1</div>", plain)
+
+    def mirrored(cx, cy, w, h, px, py, sx, sy):          # clip box, page position, flips
+        copy = plain.replace('class="page" style="', f'class="page" style="left:{px - cx:.3f}pt;top:{py - cy:.3f}pt;transform:scale({sx},{sy});', 1)
+        return f'<div class="half" style="left:{cx:.3f}pt;top:{cy:.3f}pt;width:{w:.3f}pt;height:{h:.3f}pt">{copy}</div>'
+    o = .75                                              # tuck the copies under the page, so no hairline shows
+    side, side_page = (x + W - o, x + W - o) if right else (x - b, x - W + o)
+    under = []
+    for y, py in ((Y0 - b, Y0 - H + o), (Y0 + H - o, Y0 + H - o)):
+        under.append(mirrored(side, y, b + o, b + o, side_page, py, -1, -1))
+        under.append(mirrored(x, y, W, b + o, x, py, 1, -1))
+    under.append(mirrored(side, Y0, b + o, H, side_page, Y0, -1, 1))
+    over = pages[n - 1].replace('class="page" style="', f'class="page" style="left:{x:.3f}pt;top:{Y0:.3f}pt;', 1)
+    return "".join(under), over
+
+
+def marks():
+    gap, length = BLEED + 2, 13
+    x1, y1 = X0 + 2 * W, Y0 + H
+    d = "".join(f"M{x:.2f} {y0:.2f} V{y2:.2f} " for x in (X0, x1) for y0, y2 in ((Y0 - gap, Y0 - gap - length), (y1 + gap, y1 + gap + length)))
+    d += "".join(f"M{x0:.2f} {y:.2f} H{x2:.2f} " for y in (Y0, y1) for x0, x2 in ((X0 - gap, X0 - gap - length), (x1 + gap, x1 + gap + length)))
+    f = X0 + W
+    fold = f"M{f:.2f} {Y0 - gap:.2f} V{Y0 - gap - 22:.2f} M{f:.2f} {y1 + gap:.2f} V{y1 + gap + 22:.2f}"
+    return (f'<svg style="position:absolute;left:0;top:0" width="{A4W:.2f}pt" height="{A4H - 1:.2f}pt" viewBox="0 0 {A4W:.2f} {A4H - 1:.2f}" fill="none" stroke="#000">'
+            f'<path d="{d}" stroke-width=".5"/><path d="{fold}" stroke-width=".8" stroke-dasharray="3 2.4"/></svg>')
+
+
+def sheets():
+    n, out = len(pages), []
+    assert n % 4 == 0
+    count = n // 4
+    for i in range(count):
+        for back in (False, True):
+            left, right = (2 + 2 * i, n - 1 - 2 * i) if back else (n - 2 * i, 1 + 2 * i)
+            (u1, o1), (u2, o2) = put(left, False), put(right, True)
+            where = "outside of the booklet" if i == 0 else "middle of the booklet" if i == count - 1 else ""
+            head = f"Sheet {i + 1} of {count}, {'back' if back else 'front'}" + (f" ({where})" if where and back == (i == count - 1) else "")
+            top = f'<div class="waste" style="top:{Y0 - 62:.1f}pt"><b>{head}</b></div>'
+            foot = ""
+            if not back:
+                mm100 = 100 * 72 / 25.4
+                foot = (f'<div class="waste" style="top:{Y0 + H + 38:.1f}pt">Cut along the solid marks. Fold on the dashed marks, with this side facing out.<br>'
+                        f'<span style="display:inline-block;width:{mm100:.3f}pt;height:5pt;border:.6pt solid #555;border-top:0;margin-top:9pt"></span><br>This line must measure 100 mm. If it doesn’t, print again at 100% (actual size).</div>')
+            out.append(f'<div class="sheet">{u1}{u2}{o1}{o2}{"" if back else marks()}{top}{foot}</div>')
+    return "".join(out)
+
+
+def printer_hints(path):
+    """Ask PDF viewers for actual size and flipping on the short edge (viewers may ignore it)."""
+    data = path.read_bytes()
+    root = int(re.findall(rb"/Root (\d+) 0 R", data)[-1])
+    size = int(re.findall(rb"/Size (\d+)", data)[-1])
+    prev = int(re.findall(rb"startxref\s+(\d+)", data)[-1])
+    info = re.findall(rb"/Info \d+ 0 R", data)
+    obj = re.search(rb"(?:^|\n)%d 0 obj\s*(<<.*?>>)\s*endobj" % root, data, re.S).group(1)
+    hints = b"/PrintScaling /None /Duplex /DuplexFlipShortEdge"
+    if re.search(rb"/ViewerPreferences\s*<<", obj):
+        obj = re.sub(rb"/ViewerPreferences\s*<<", b"/ViewerPreferences <<" + hints + b" ", obj, count=1)
+    else:
+        obj = obj[:-2] + b" /ViewerPreferences <<" + hints + b">>>>"
+    data += b"" if data.endswith(b"\n") else b"\n"
+    at_obj = len(data)
+    data += b"%d 0 obj\n%s\nendobj\n" % (root, obj)
+    at_xref = len(data)
+    data += b"xref\n%d 1\n%010d 00000 n \ntrailer\n<</Size %d /Root %d 0 R %s /Prev %d>>\nstartxref\n%d\n%%%%EOF\n" % (
+        root, at_obj, size, root, info[-1] if info else b"", prev, at_xref)
+    path.write_bytes(data)
+
+
+if __name__ == "__main__":
+    print_pdf("".join(pages), OUT)
+    print(OUT, len(pages), "pages")
+    print_pdf(sheets(), OUT_A4, PRINT_CSS)
+    printer_hints(OUT_A4)
+    print(OUT_A4, len(pages) // 4, "A4 sheets, double-sided")

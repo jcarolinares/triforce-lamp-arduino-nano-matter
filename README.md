@@ -2,7 +2,11 @@
 
 A Zelda Triforce lamp controlled from any Matter smart-home app (Apple Home, Google Home, Alexa, Home Assistant, SmartThings…) over Thread.
 
-**User guide:** [Triforce Lamp Instruction Booklet](booklet/Triforce_Lamp_Instruction_Booklet.pdf) (24 pages; rebuild it with `python3 booklet/make_booklet.py`).
+**User guide:** [Triforce Lamp Instruction Booklet](booklet/Triforce_Lamp_Instruction_Booklet.pdf) (24 pages).
+
+**Print it yourself:** [A4 print version](booklet/Triforce_Lamp_Booklet_A4_Print.pdf), 6 sheets. Print double-sided at 100% size, flipping on the short edge. Cut along the marks, fold, put the sheets inside each other (sheet 1 outside) and staple the fold.
+
+`python3 booklet/make_booklet.py` rebuilds both PDFs.
 
 ## Hardware
 

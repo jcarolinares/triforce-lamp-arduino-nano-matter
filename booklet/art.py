@@ -478,7 +478,7 @@ def landscape():
     # dark foreground
     b.append(pines(284, 16, 26, 44, "#1F3A30", 15, -5, 48))
     b.append(pines(286, 12, 22, 36, "#1F3A30", 17, 716, 765))
-    b.append('<path d="M0 278 Q60 268 130 277 T330 281 T540 280 T760 274 V290 H0 Z" fill="#27433A"/>')
+    b.append('<path d="M0 278 Q60 268 130 277 T330 281 T540 280 T760 274 V300 H0 Z" fill="#27433A"/>')
     for _ in range(150):
         x = r.uniform(0, 760)
         b.append(f'<path d="M{x:.0f} {r.uniform(277, 283):.0f} q{r.uniform(-2, 2):.1f} -4 {r.uniform(-3, 3):.1f} -7" stroke="#1B332B" stroke-width="1" fill="none"/>')
